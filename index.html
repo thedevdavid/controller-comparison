@@ -1,0 +1,543 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Controller Comparison — Shops &amp; Discounts</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #ffffff;
+      --card: #f8fafc;
+      --border: #e2e8f0;
+      --card-border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted-foreground: #64748b;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --secondary: #f1f5f9;
+      --secondary-foreground: #334155;
+      --link: #2563eb;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+      --chart-1: #0284c7;
+      --code-foreground: #0f172a;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0b0f17;
+        --card: #111827;
+        --border: #1f2937;
+        --card-border: #1f2937;
+        --foreground: #f3f4f6;
+        --muted-foreground: #9ca3af;
+        --primary: #3b82f6;
+        --primary-foreground: #ffffff;
+        --secondary: #1f2937;
+        --secondary-foreground: #d1d5db;
+        --link: #60a5fa;
+        --success: #4ade80;
+        --warning: #fbbf24;
+        --error: #f87171;
+        --chart-1: #38bdf8;
+        --code-foreground: #f3f4f6;
+      }
+    }
+    .tag-ok {
+      background: color-mix(in srgb, var(--success) 15%, transparent);
+      color: var(--success);
+      border: 1px solid color-mix(in srgb, var(--success) 35%, transparent);
+    }
+    .tag-warn {
+      background: color-mix(in srgb, var(--warning) 15%, transparent);
+      color: var(--warning);
+      border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent);
+    }
+    .tag-bad {
+      background: color-mix(in srgb, var(--error) 15%, transparent);
+      color: var(--error);
+      border: 1px solid color-mix(in srgb, var(--error) 35%, transparent);
+    }
+    .tag-info {
+      background: color-mix(in srgb, var(--chart-1) 15%, transparent);
+      color: var(--chart-1);
+      border: 1px solid color-mix(in srgb, var(--chart-1) 35%, transparent);
+    }
+    .code-pill {
+      background: var(--secondary);
+      color: var(--code-foreground);
+      border: 1px dashed var(--border);
+      cursor: pointer;
+    }
+    .code-pill:hover {
+      border-color: var(--primary);
+    }
+    .chip-on {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+    .chip-off {
+      background: var(--card);
+      color: var(--foreground);
+      border-color: var(--border);
+    }
+    .chip-off:hover {
+      background: var(--secondary);
+    }
+    .row-elim {
+      opacity: 0.6;
+    }
+    .row-ref {
+      background: color-mix(in srgb, var(--error) 5%, var(--card));
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-3 sm:p-5">
+  <div class="max-w-7xl mx-auto space-y-3 min-w-0">
+
+    <!-- Filter Bar -->
+    <div class="flex flex-wrap items-center justify-between gap-2 bg-[var(--card)] border border-[var(--border)] rounded-lg px-3 py-2 text-xs">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <select id="layout-select" aria-label="Layout"
+          class="bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] rounded px-2 py-1 text-xs">
+          <option value="all">Layout: All</option>
+          <option value="Asym">Asymmetrical</option>
+          <option value="Sym">Symmetrical</option>
+        </select>
+
+        <button type="button" data-f="quiet" class="f-chip px-2.5 py-1 rounded border chip-off">Quiet Buttons</button>
+        <button type="button" data-f="trigHaptic" class="f-chip px-2.5 py-1 rounded border chip-off">Forza Trigger Feedback</button>
+        <button type="button" data-f="macNative" class="f-chip px-2.5 py-1 rounded border chip-off">Mac Native</button>
+        <button type="button" data-f="dock" class="f-chip px-2.5 py-1 rounded border chip-off">1-Switch Dock ↔ Mac</button>
+        <button type="button" data-f="showElim" class="f-chip px-2.5 py-1 rounded border chip-off">Show Ruled-Out (5)</button>
+        <button id="reset-btn" type="button" class="px-2 py-1 text-[var(--link)] hover:underline hidden">Reset</button>
+      </div>
+
+      <div class="flex items-center gap-2 ml-auto">
+        <span id="count" class="text-[var(--muted-foreground)] font-mono tabular-nums"></span>
+        <select id="sort-select" aria-label="Sort"
+          class="bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] rounded px-2 py-1 text-xs">
+          <option value="fit">Sort: Best Fit</option>
+          <option value="price">Price: Low → High</option>
+          <option value="bat">Battery: Longest</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] whitespace-nowrap">
+              <th class="py-2 px-3 font-semibold">Controller</th>
+              <th class="py-2 px-2.5 font-semibold">Best Price</th>
+              <th class="py-2 px-2.5 font-semibold">Shops</th>
+              <th class="py-2 px-2.5 font-semibold">Codes &amp; Discounts (Click to Copy)</th>
+              <th class="py-2 px-2.5 font-semibold">Layout</th>
+              <th class="py-2 px-2.5 font-semibold">Sticks</th>
+              <th class="py-2 px-2.5 font-semibold">Racing Triggers</th>
+              <th class="py-2 px-2.5 font-semibold">Buttons / Bat</th>
+              <th class="py-2 px-2.5 font-semibold">Mac &amp; xCloud</th>
+              <th class="py-2 px-2.5 font-semibold">Consoles</th>
+              <th class="py-2 px-3 font-semibold">Trade-off</th>
+            </tr>
+          </thead>
+          <tbody id="rows" class="divide-y divide-[var(--card-border)]"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const DATA = [
+      {
+        rank: 1,
+        name: "8BitDo Ultimate 2",
+        price: 60, priceStr: "$60 / $70 BT",
+        shops: [
+          { label: "Amazon", url: "https://www.amazon.com/s?k=8BitDo+Ultimate+2+Wireless+Controller" },
+          { label: "8BitDo ($60)", url: "https://shop.8bitdo.com/products/8bitdo-ultimate-2" },
+          { label: "BT Ed ($70)", url: "https://shop.8bitdo.com/products/8bitdo-ultimate-2-bluetooth-controller" },
+          { label: "Best Buy", url: "https://www.bestbuy.com/site/searchpage.jsp?st=8BitDo+Ultimate+2" }
+        ],
+        codes: [],
+        dealNote: "Clip 10–20% Amazon page box; ~$48 on AliExpress Choice sales",
+        layout: "Asym",
+        sensor: "TMR",
+        triggers: "Linear Hall", trigHaptic: false,
+        buttons: "Quiet · 22h", quiet: true, bat: 22,
+        dock: true,
+        macState: "ok", mac: "Native + Mac App", macNative: true,
+        consoles: "Switch (BT ed.)",
+        note: "No Forza trigger rumble"
+      },
+      {
+        rank: 2,
+        name: "GuliKit TT Max",
+        price: 55, priceStr: "$54.99 sale",
+        shops: [
+          { label: "AKNES ($55)", url: "https://aknes.com/products/gulikit-tt-max-controller" },
+          { label: "Amazon", url: "https://www.amazon.com/s?k=GuliKit+TT+Max+Controller" },
+          { label: "AliExpress", url: "https://www.aliexpress.com/w/wholesale-GuliKit-TT-Max.html" }
+        ],
+        codes: [],
+        dealNote: "$15 off live on AKNES ($70→$55) + 5–10% Discord/Amazon clip box",
+        layout: "Sym",
+        sensor: "TMR (720°)",
+        triggers: "Linear Hall", trigHaptic: false,
+        buttons: "Quiet · 23h", quiet: true, bat: 23,
+        dock: false,
+        macState: "ok", mac: "Native (730Hz BT)", macNative: true,
+        consoles: "Switch 1/2",
+        note: "Detachable paddles; no trig rumble"
+      },
+      {
+        rank: 3,
+        name: "Your Elite v2 + TMR Mod",
+        price: 75, priceStr: "$75 / $17 DIY",
+        shops: [
+          { label: "DVDGameEx ($85)", url: "https://dvdgameexchange.com/products/84-99-xbox-elite-series-2-tmr-stick-upgrade" },
+          { label: "StickFix ($90)", url: "https://stickfixrepair.com/products/xbox-elite-2-controller-stick-drift-repair-service" },
+          { label: "DIY Kit ($17)", url: "https://aknes.com/products/gulikit-ns55" },
+          { label: "PC Adapter", url: "https://www.amazon.com/s?k=Xbox+Wireless+Adapter+for+Windows" }
+        ],
+        codes: ["REDDITEDGE"],
+        dealNote: "~$10 off at DVDGameEx; DIY NS55 kit includes non-magnetic caps",
+        layout: "Asym",
+        sensor: "TMR",
+        triggers: "Impulse Rumble", trigHaptic: true,
+        buttons: "Quiet · 40h", quiet: true, bat: 40,
+        dock: false,
+        macState: "ok", mac: "Native (BT/USB)", macNative: true,
+        consoles: "Xbox",
+        note: "Replaces stock magnetic stick caps"
+      },
+      {
+        rank: 4,
+        name: "Flydigi Apex 5",
+        price: 140, priceStr: "$140 w/ code",
+        shops: [
+          { label: "GadgetHyper ($145)", url: "https://gadgethyper.com/products/flydigi-apex-5-wireless-controller" },
+          { label: "Amazon", url: "https://www.amazon.com/s?k=Flydigi+Apex+5+Controller" },
+          { label: "AliExpress", url: "https://www.aliexpress.com/w/wholesale-Flydigi-Apex-5.html" }
+        ],
+        codes: ["GADGETHYPERGO", "APEXGO"],
+        dealNote: "$25 off MSRP ($170→$145) + $5 code on GadgetHyper",
+        layout: "Asym",
+        sensor: "Hall (Screw)",
+        triggers: "Servo Force-FB", trigHaptic: true,
+        buttons: "Clicky · 28h", quiet: false, bat: 28,
+        dock: true,
+        macState: "warn", mac: "BT XInput (PC app)", macNative: false,
+        consoles: "Switch",
+        note: "Best Forza brake FFB; clicky ABXY"
+      },
+      {
+        rank: 5,
+        name: "GameSir Tarantula Pro",
+        price: 64, priceStr: "~$64 w/ 15%",
+        shops: [
+          { label: "GameSir", url: "https://gamesir.com/products/gamesir-t3-pro" },
+          { label: "Amazon", url: "https://www.amazon.com/s?k=GameSir+Tarantula+Pro+Controller" },
+          { label: "Best Buy", url: "https://www.bestbuy.com/site/searchpage.jsp?st=GameSir+Tarantula+Pro" }
+        ],
+        codes: ["15OFF", "WETHRIFT10OFF", "PANIC5OFF"],
+        dealNote: "Or abandon cart on gamesir.com after entering email for 15% code",
+        layout: "Sym",
+        sensor: "TMR",
+        triggers: "Linear Hall", trigHaptic: false,
+        buttons: "Quiet · 13h", quiet: true, bat: 13,
+        dock: true,
+        macState: "ok", mac: "Native (BT)", macNative: true,
+        consoles: "Switch",
+        note: "No trigger rumble; Windows app"
+      },
+      {
+        rank: 6,
+        name: "Flydigi Vader 5 Pro",
+        price: 65, priceStr: "$65 w/ code",
+        shops: [
+          { label: "GadgetHyper ($70)", url: "https://gadgethyper.com/products/flydigi-vader-5-pro-wireless-controller" },
+          { label: "Amazon", url: "https://www.amazon.com/s?k=Flydigi+Vader+5+Pro+Controller" },
+          { label: "AliExpress", url: "https://www.aliexpress.com/w/wholesale-Flydigi-Vader-5-Pro.html" }
+        ],
+        codes: ["GADGETHYPERGO"],
+        dealNote: "Sale $69.99 + $5 off code = $64.99 at GadgetHyper",
+        layout: "Asym",
+        sensor: "Hall / TMR",
+        triggers: "Hall + Trig Rumble", trigHaptic: true,
+        buttons: "Clicky · 18h", quiet: false, bat: 18,
+        dock: true,
+        macState: "warn", mac: "BT XInput (PC app)", macNative: false,
+        consoles: "Switch",
+        note: "Loud mouse-click ABXY; PC app"
+      },
+      {
+        rank: 7,
+        name: "DualSense Edge + TMR Pods",
+        price: 227, priceStr: "~$227 w/ codes",
+        shops: [
+          { label: "Lenovo (Pad)", url: "https://www.lenovo.com/us/en/search?fq=&text=DualSense%20Edge" },
+          { label: "PS Direct", url: "https://direct.playstation.com/en-us/buy-accessories/dualsense-edge-wireless-controller" },
+          { label: "StickFix Pods", url: "https://stickfixrepair.com/products/ps5-edge-stick-module-tmr" },
+          { label: "DVDGameEx ($85)", url: "https://dvdgameexchange.com/products/84-99-tmr-stick-upgrade-on-dualsense-edge" }
+        ],
+        codes: ["LENOVOBIGHOLIDAY", "REDDITEDGE", "BBDSE"],
+        dealNote: "Lenovo code drops Edge ~$200→$152; REDDITEDGE -$10; BBDSE on BattleBeaver",
+        layout: "Sym",
+        sensor: "TMR (Slide-in)",
+        triggers: "Adaptive Motors", trigHaptic: true,
+        buttons: "Quiet · 6h", quiet: true, bat: 6,
+        dock: false,
+        macState: "ok", mac: "Native (BT/USB)", macNative: true,
+        consoles: "PS5",
+        note: "6–7h battery; Forza FFB needs DSX"
+      },
+      {
+        rank: 8,
+        name: "GameSir G7 Pro",
+        price: 72, priceStr: "~$72 w/ 15%",
+        shops: [
+          { label: "GameSir", url: "https://gamesir.com/products/gamesir-g7-pro" },
+          { label: "Amazon", url: "https://www.amazon.com/s?k=GameSir+G7+Pro+Controller" },
+          { label: "Best Buy", url: "https://www.bestbuy.com/site/searchpage.jsp?st=GameSir+G7+Pro" }
+        ],
+        codes: ["15OFF", "WETHRIFT10OFF", "PANIC5OFF"],
+        dealNote: "15% abandoned-cart email on gamesir.com or Amazon clip box",
+        layout: "Asym",
+        sensor: "TMR",
+        triggers: "Hall + Trig Rumble", trigHaptic: true,
+        buttons: "Clicky · 15h", quiet: false, bat: 15,
+        dock: true,
+        macState: "warn", mac: "Quirky Mac BT", macNative: false,
+        consoles: "Xbox",
+        note: "Clicky ABXY + finicky Mac BT"
+      },
+      {
+        rank: 90,
+        name: "BIGBIG WON Blitz 2 TMR",
+        price: 65, priceStr: "$65 w/ code",
+        shops: [
+          { label: "GadgetHyper ($70)", url: "https://gadgethyper.com/products/bigbig-won-blitz-2-gaming-controller-tmr-joysticks-model" },
+          { label: "Amazon", url: "https://www.amazon.com/s?k=BIGBIG+WON+Blitz+2+TMR" }
+        ],
+        codes: ["GADGETHYPERGO"],
+        dealNote: "$5 off at GadgetHyper ($70→$65)",
+        layout: "Asym",
+        sensor: "TMR",
+        triggers: "✗ Digital Click", trigHaptic: false,
+        buttons: "Clicky · 15h", quiet: false, bat: 15,
+        dock: false,
+        macState: "warn", mac: "Partial", macNative: false,
+        consoles: "Switch",
+        note: "Ruled out: 0/100% digital triggers",
+        elim: true
+      },
+      {
+        rank: 91,
+        name: "ASUS ROG Raikiri II",
+        price: 160, priceStr: "$160",
+        shops: [
+          { label: "Amazon", url: "https://www.amazon.com/s?k=ASUS+ROG+Raikiri+II+Xbox+Wireless" },
+          { label: "Best Buy", url: "https://www.bestbuy.com/site/searchpage.jsp?st=ROG+Raikiri+II" },
+          { label: "Micro Center", url: "https://www.microcenter.com/search/search_results.aspx?Ntt=ROG+Raikiri+II" }
+        ],
+        codes: [],
+        dealNote: "Retailer holiday markdowns only (no ASUS promo code)",
+        layout: "Asym",
+        sensor: "TMR",
+        triggers: "Impulse Rumble", trigHaptic: true,
+        buttons: "Clicky · 30h", quiet: false, bat: 30,
+        dock: false,
+        macState: "bad", mac: "Unsupported", macNative: false,
+        consoles: "Xbox",
+        note: "Ruled out: broken on macOS",
+        elim: true
+      },
+      {
+        rank: 92,
+        name: "Razer Wolverine V3 Pro",
+        price: 190, priceStr: "$190 w/ signup",
+        shops: [
+          { label: "Razer", url: "https://www.razer.com/console-controllers/razer-wolverine-v3-pro" },
+          { label: "Amazon", url: "https://www.amazon.com/s?k=Razer+Wolverine+V3+Pro" },
+          { label: "Best Buy", url: "https://www.bestbuy.com/site/searchpage.jsp?st=Razer+Wolverine+V3+Pro" }
+        ],
+        codes: [],
+        dealNote: "$10 off $99+ Razer newsletter signup (or 15% Student discount)",
+        layout: "Asym",
+        sensor: "Hall",
+        triggers: "Impulse Rumble", trigHaptic: true,
+        buttons: "Clicky · 20h", quiet: false, bat: 20,
+        dock: false,
+        macState: "bad", mac: "Unsupported", macNative: false,
+        consoles: "Xbox",
+        note: "Ruled out: no Mac / no BT",
+        elim: true
+      },
+      {
+        rank: 93,
+        name: "Victrix Pro BFG + Hall",
+        price: 190, priceStr: "~$190 w/ code",
+        shops: [
+          { label: "Turtle Beach", url: "https://www.turtlebeach.com/collections/playstation-controllers" },
+          { label: "Amazon", url: "https://www.amazon.com/s?k=Victrix+Pro+BFG+Hall+Effect" }
+        ],
+        codes: ["NVG", "FLANK"],
+        dealNote: "10% off official Victrix/Turtle Beach store",
+        layout: "Asym",
+        sensor: "Hall",
+        triggers: "Clutch Analog", trigHaptic: false,
+        buttons: "Quiet · 20h", quiet: true, bat: 20,
+        dock: false,
+        macState: "bad", mac: "Poor on Mac", macNative: false,
+        consoles: "Xbox or PS5",
+        note: "Ruled out: no BT / weak Mac",
+        elim: true
+      },
+      {
+        rank: 99,
+        name: "Stock Elite v2 (Yours)",
+        price: 0, priceStr: "Check Warranty",
+        shops: [
+          { label: "MS Warranty Check", url: "https://account.microsoft.com/devices" }
+        ],
+        codes: ["02630019032943"],
+        dealNote: "Click serial to copy & check free MS warranty replacement first",
+        layout: "Asym",
+        sensor: "Pot (62% drift)",
+        triggers: "Impulse Rumble", trigHaptic: true,
+        buttons: "Quiet · 40h", quiet: true, bat: 40,
+        dock: false,
+        macState: "ok", mac: "Native (BT/USB)", macNative: true,
+        consoles: "Xbox",
+        note: "Reference baseline",
+        elim: true,
+        ref: true
+      }
+    ];
+
+    const filters = {
+      layout: "all",
+      sort: "fit",
+      quiet: false,
+      trigHaptic: false,
+      macNative: false,
+      dock: false,
+      showElim: false
+    };
+
+    function badge(text, cls) {
+      return `<span class="inline-block px-1.5 py-0.5 rounded font-medium whitespace-nowrap ${cls}">${text}</span>`;
+    }
+
+    function sensorTag(s) {
+      if (s.includes("TMR")) return badge(s, "tag-ok");
+      if (s.includes("Hall")) return badge(s, "tag-info");
+      return badge(s, "tag-bad");
+    }
+
+    function stateTag(st, txt) {
+      return badge(txt, st === "ok" ? "tag-ok" : (st === "warn" ? "tag-warn" : "tag-bad"));
+    }
+
+    function shopsHtml(shops) {
+      return `<div class="flex flex-wrap gap-x-2 gap-y-1 max-w-[190px]">` +
+        shops.map(s => `<a href="${s.url}" target="_blank" rel="noopener noreferrer" class="text-[var(--link)] hover:underline whitespace-nowrap font-medium">${s.label} ↗</a>`).join("") +
+        `</div>`;
+    }
+
+    function codesHtml(codes, note) {
+      const pills = codes.map(c =>
+        `<button type="button" data-copy="${c}" title="Click to copy ${c}" class="code-pill px-1.5 py-0.5 rounded font-mono text-xs mr-1 mb-0.5">${c}</button>`
+      ).join("");
+      return `<div class="max-w-[230px]">${pills}<span class="text-[var(--muted-foreground)]">${note}</span></div>`;
+    }
+
+    function render() {
+      const list = DATA.filter(d => {
+        if (!filters.showElim && d.elim) return false;
+        if (filters.layout !== "all" && d.layout !== filters.layout) return false;
+        if (filters.quiet && !d.quiet) return false;
+        if (filters.trigHaptic && !d.trigHaptic) return false;
+        if (filters.macNative && !d.macNative) return false;
+        if (filters.dock && !d.dock) return false;
+        return true;
+      }).sort((a, b) => {
+        if (a.elim !== b.elim) return a.elim ? 1 : -1;
+        if (filters.sort === "price") return a.price - b.price;
+        if (filters.sort === "bat") return b.bat - a.bat;
+        return a.rank - b.rank;
+      });
+
+      document.getElementById("count").textContent = `${list.length} shown`;
+
+      const anyF = filters.layout !== "all" ||
+        ["quiet", "trigHaptic", "macNative", "dock", "showElim"].some(k => filters[k]);
+      document.getElementById("reset-btn").classList.toggle("hidden", !anyF);
+
+      document.querySelectorAll(".f-chip").forEach(btn => {
+        const k = btn.getAttribute("data-f");
+        btn.className = `f-chip px-2.5 py-1 rounded border transition-colors ${filters[k] ? "chip-on font-medium" : "chip-off"}`;
+      });
+
+      document.getElementById("rows").innerHTML = list.map(d => `
+        <tr class="${d.ref ? "row-ref" : ""} ${d.elim && !d.ref ? "row-elim" : ""} hover:bg-[var(--secondary)]/40 align-top">
+          <td class="py-2.5 px-3 font-semibold whitespace-nowrap">${d.name}</td>
+          <td class="py-2.5 px-2.5 font-mono font-semibold whitespace-nowrap">${d.priceStr}</td>
+          <td class="py-2.5 px-2.5">${shopsHtml(d.shops)}</td>
+          <td class="py-2.5 px-2.5">${codesHtml(d.codes, d.dealNote)}</td>
+          <td class="py-2.5 px-2.5 whitespace-nowrap">${d.layout}</td>
+          <td class="py-2.5 px-2.5 whitespace-nowrap">${sensorTag(d.sensor)}</td>
+          <td class="py-2.5 px-2.5 whitespace-nowrap">${d.trigHaptic ? badge(d.triggers, "tag-ok") : d.triggers}</td>
+          <td class="py-2.5 px-2.5 whitespace-nowrap">${d.quiet ? badge(d.buttons, "tag-ok") : badge(d.buttons, "tag-warn")}</td>
+          <td class="py-2.5 px-2.5 whitespace-nowrap">${stateTag(d.macState, d.mac)}</td>
+          <td class="py-2.5 px-2.5 whitespace-nowrap">${d.consoles}</td>
+          <td class="py-2.5 px-3 text-[var(--muted-foreground)] whitespace-nowrap">${d.note}</td>
+        </tr>
+      `).join("");
+
+      document.querySelectorAll("button[data-copy]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const val = btn.getAttribute("data-copy");
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(val);
+          }
+          const orig = btn.textContent;
+          btn.textContent = "Copied!";
+          setTimeout(() => { btn.textContent = orig; }, 1100);
+        });
+      });
+    }
+
+    document.getElementById("layout-select").addEventListener("change", e => {
+      filters.layout = e.target.value;
+      render();
+    });
+    document.getElementById("sort-select").addEventListener("change", e => {
+      filters.sort = e.target.value;
+      render();
+    });
+    document.querySelectorAll(".f-chip").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const k = btn.getAttribute("data-f");
+        filters[k] = !filters[k];
+        render();
+      });
+    });
+    document.getElementById("reset-btn").addEventListener("click", () => {
+      filters.layout = "all";
+      document.getElementById("layout-select").value = "all";
+      ["quiet", "trigHaptic", "macNative", "dock", "showElim"].forEach(k => filters[k] = false);
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
+
